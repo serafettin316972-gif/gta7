@@ -90,7 +90,36 @@ window.startWorld=function(renderer,S,facade){
     hatch:{L:3.8,W:1.72,bh:.52,ch:.6,cl:.62,cz:-.4,rf:.36,rr:.46,wb:1.2,vmax:40,pm:85,mu:1.0,y0:.2}};
   var CC=[0xc0392b,0x2c3e50,0xecf0f1,0x7f8c8d,0x1e8449,0xf1c40f,0x8e44ad,0x2980b9,0x151515,0x6e2c1f];
   var WHEEL=new THREE.CylinderGeometry(.5,.5,1,12);WHEEL.rotateZ(Math.PI/2);
+  function extGeo(cmds,W,bev,zmin,zmax,ymin,ymax){
+    var sh=new THREE.Shape();cmds.forEach(function(c){if(c[0]==='M')sh.moveTo(c[1],c[2]);else if(c[0]==='L')sh.lineTo(c[1],c[2]);else sh.quadraticCurveTo(c[1],c[2],c[3],c[4])});
+    var g=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4}),p=g.attributes.position.array,i,mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9,mnz=1e9,mxz=-1e9;
+    for(i=0;i<p.length;i+=3){mnx=Math.min(mnx,p[i]);mxx=Math.max(mxx,p[i]);mny=Math.min(mny,p[i+1]);mxy=Math.max(mxy,p[i+1]);mnz=Math.min(mnz,p[i+2]);mxz=Math.max(mxz,p[i+2])}
+    for(i=0;i<p.length;i+=3){var sx=p[i],sy=p[i+1],ez=p[i+2];p[i]=-((ez-(mnz+mxz)/2)/(mxz-mnz))*W;p[i+1]=ymin+(sy-mny)/(mxy-mny)*(ymax-ymin);p[i+2]=zmin+(sx-mnx)/(mxx-mnx)*(zmax-zmin)}
+    g.computeVertexNormals();return g}
+  function addExt(S,g,cf){var p=g.attributes.position.array,nm=g.attributes.normal.array,cnt=p.length/3,sm={},i,k,e,l;
+    for(i=0;i<cnt;i++){k=Math.round(p[i*3]*500)+','+Math.round(p[i*3+1]*500)+','+Math.round(p[i*3+2]*500);e=sm[k]||(sm[k]=[0,0,0]);e[0]+=nm[i*3];e[1]+=nm[i*3+1];e[2]+=nm[i*3+2]}
+    for(i=0;i<cnt;i++){k=Math.round(p[i*3]*500)+','+Math.round(p[i*3+1]*500)+','+Math.round(p[i*3+2]*500);e=sm[k];l=Math.hypot(e[0],e[1],e[2])||1;
+      col.setHex(cf(p[i*3],p[i*3+1],p[i*3+2],nm[i*3],nm[i*3+1],nm[i*3+2]));
+      S.P.push(p[i*3],p[i*3+1],p[i*3+2]);S.N.push(e[0]/l,e[1]/l,e[2]/l);S.C.push(col.r,col.g,col.b);S.I.push(S.o+i)}S.o+=cnt}
   function carParts(S,T,c,gl,wh){
+    var y0=T.y0,W=T.W,L=T.L,bh=T.bh,ch=T.ch,cl=L*T.cl,cz=T.cz,dk=0x1a1b20,yb=y0+bh+.04,zf=cz+cl/2,zr=cz-cl/2,rzf=cz+cl*T.rf,rzr=cz-cl*T.rr,zb=zf+.1,zbr=zr-.1,hl=L/2,gb,gc,s,sx,sz;
+    try{
+      gb=extGeo([['M',-hl,.1],['L',-hl,yb-.2],['Q',-hl,yb,-hl+.35,yb],['L',hl-.55,yb],['Q',hl,yb,hl,yb-.22],['L',hl,.1],['L',-hl,.1]],W,.1,-hl,hl,y0,yb);
+      gc=extGeo([['M',zbr,0],['L',rzr-.06,ch*.9],['Q',rzr,ch,rzr+.18,ch],['L',rzf-.18,ch],['Q',rzf,ch,rzf+.06,ch*.9],['L',zb,0],['L',zbr,0]],W*.84,.05,zbr,zb,yb-.03,yb+ch);
+    }catch(e){carPartsBox(S,T,c,gl,wh);return}
+    addExt(S,gb,function(){return c});addExt(S,gc,function(x,y,z,nx,ny){return ny>.82?c:gl});
+    add(S,BOX,0,y0+.12,hl,W*.62,bh*.5,.05,0x0c0c10);add(S,BOX,0,y0,hl-.04,W*1.0,.2,.14,dk);add(S,BOX,0,y0,-hl+.04,W*1.0,.2,.14,dk);
+    add(S,BOX,0,y0+.14,hl+.02,.5,.12,.02,0xf2f2f2);add(S,BOX,0,y0+.14,-hl-.02,.5,.12,.02,0xf2f2f2);
+    for(s=-1;s<=1;s+=2){
+      add(S,BOX,s*W*.33,y0+bh*.6,hl,.4,.14,.06,0xfff4cc);add(S,BOX,s*W*.33,y0+bh*.6,-hl,.42,.14,.06,0x8a1212);
+      add(S,BOX,s*(W/2+.05),yb+.06,zf-.05,.12,.1,.2,c);
+      add(S,BOX,s*(W/2+.003),y0+.12,cz+cl*.25,.012,bh*.6,.02,0x0e0e12);add(S,BOX,s*(W/2+.003),y0+.12,cz-cl*.25,.012,bh*.6,.02,0x0e0e12)}
+    if(T.sp){add(S,BOX,0,yb+.2,-hl+.25,W*.9,.05,.28,0x101014);for(s=-1;s<=1;s+=2)add(S,BOX,s*W*.36,yb,-hl+.25,.05,.2,.2,0x101014)}
+    for(sx=-1;sx<=1;sx+=2)for(sz=-1;sz<=1;sz+=2){var wx=sx*(W/2-.1),wz=sz*T.wb;
+      add(S,BOX,sx*(W/2-.02),y0+.02,wz,.05,.48,.9,0x0a0a0d);
+      if(wh){add(S,WHEEL,wx,0,wz,.26,.72,.72,0x131313);add(S,WHEEL,wx+sx*.02,.14,wz,.27,.44,.44,0xaab0b8)}}
+  }
+  function carPartsBox(S,T,c,gl,wh){
     var y0=T.y0,W=T.W,L=T.L,bh=T.bh,ch=T.ch,cl=L*T.cl,cz=T.cz,dk=0x1a1b20,zf=cz+cl/2,zr=cz-cl/2,yb=y0+bh+.04,s,sx,sz;
     add(S,BOX,0,y0,0,W*.97,.14,L*.97,dk);add(S,BOX,0,y0+.1,0,W,bh-.06,L,c);
     add(S,BOX,0,yb,cz,W*.905,ch*.55,cl,gl);
@@ -277,6 +306,9 @@ window.startWorld=function(renderer,S,facade){
     for(var i=0;i<a.length;i+=3){var nx=a[i]/hx,ny=a[i+1]/hy,nz=a[i+2]/hz,l=Math.hypot(nx,ny,nz)||1,k=1-t+t/l;a[i]*=k;a[i+1]*=k;a[i+2]*=k}
     if(g.computeVertexNormals)g.computeVertexNormals();return g}
   function RB(w,h,d,c,x,y,z,t){var m=new THREE.Mesh(RBgeo(w,h,d,t),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);return m}
+  function MM(g,c,x,y,z){var m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);return m}
+  function CY(rt,rb,h,c,x,y,z,sz){var m=MM(new THREE.CylinderGeometry(rt,rb,h,14),c,x,y,z);if(sz)m.scale.z=sz;return m}
+  function SP(r,c,x,y,z){return MM(new THREE.SphereGeometry(r,12,9),c,x,y,z)}
   var CTX=window.CHAR_TEX||{};
   function ltex(src,flip){var t=new THREE.Texture(),im=new Image();im.onload=function(){t.image=im;t.needsUpdate=true};im.src=src||'';if(flip){t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1}return t}
   function hmat(src,flip){if(!src)return new THREE.MeshLambertMaterial({color:SKIN});return new THREE.MeshLambertMaterial({map:ltex(src,flip),color:0xd2d2d2,emissive:0x1a1a1a})}
@@ -284,25 +316,29 @@ window.startWorld=function(renderer,S,facade){
   var flagM=(function(){var c=doc.createElement('canvas');c.width=60;c.height=40;var g=c.getContext('2d');g.fillStyle='#e30a17';g.fillRect(0,0,60,40);g.fillStyle='#fff';g.beginPath();g.arc(22,20,11,0,7);g.fill();
     g.fillStyle='#e30a17';g.beginPath();g.arc(25,20,9,0,7);g.fill();g.fillStyle='#fff';g.beginPath();for(var i=0;i<5;i++){var a=-Math.PI/2+i*4*Math.PI/5;g.lineTo(35+Math.cos(a)*5.5,20+Math.sin(a)*5.5)}g.closePath();g.fill();
     return new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),emissive:0x331111})})();
-  function stripes(g,x,len,y){[-1,1].forEach(function(q){g.add(B(.009,len,.03,WH,x,y,q*.045))})}
-  function mkLeg(s){var th=new THREE.Group();th.position.set(s*.125,0,0);
-    th.add(RB(.23,.46,.25,JK,0,-.23,0,.4));stripes(th,s*.1165,.46,-.23);
-    var sh=new THREE.Group();sh.position.y=-.46;sh.add(RB(.21,.38,.23,JK,0,-.19,0,.4));stripes(sh,s*.1065,.38,-.19);sh.add(B(.215,.07,.235,JK2,0,-.345,0));
-    sh.add(RB(.22,.09,.34,WH,0,-.41,.05,.6),B(.225,.03,.35,0xdcdcdc,0,-.455,.05));th.add(sh);th.sh=sh;
-    if(s>0){var fl=new THREE.Mesh(new THREE.PlaneGeometry(.1,.067),flagM);fl.position.set(0,-.13,.1255);th.add(fl)}return th}
-  function mkArm(s){var u=new THREE.Group();u.position.set(s*.355,.6,0);u.add(RB(.15,.3,.165,JK,0,-.15,0,.45));stripes(u,s*.0795,.3,-.15);
-    var f=new THREE.Group();f.position.y=-.3;f.add(RB(.135,.22,.15,JK,0,-.11,0,.45),B(.145,.06,.16,JK2,0,-.25,0));stripes(f,s*.0745,.22,-.11);f.add(RB(.1,.11,.12,SKIN,0,-.33,.01,.7));u.add(f);u.fr=f;return u}
+  function stripes(g,x,len,y){[-1,1].forEach(function(q){g.add(B(.008,len,.026,WH,x,y,q*.032))})}
+  function mkLeg(s){var th=new THREE.Group();th.position.set(s*.105,0,0);
+    th.add(CY(.1,.078,.46,JK,0,-.23,0),SP(.08,JK,0,-.46,0));stripes(th,s*.091,.42,-.23);
+    var sh=new THREE.Group();sh.position.y=-.46;sh.add(CY(.076,.06,.38,JK,0,-.19,0),CY(.068,.068,.06,JK2,0,-.35,0));stripes(sh,s*.07,.32,-.18);
+    sh.add(RB(.2,.1,.32,WH,0,-.41,.05,.7),B(.205,.03,.33,0xdcdcdc,0,-.455,.05));th.add(sh);th.sh=sh;
+    if(s>0){var fl=new THREE.Mesh(new THREE.PlaneGeometry(.1,.067),flagM);fl.position.set(0,-.14,.103);th.add(fl)}return th}
+  function mkArm(s){var u=new THREE.Group();u.position.set(s*.31,.6,0);u.add(SP(.085,JK,0,0,0),CY(.075,.062,.3,JK,0,-.15,0));stripes(u,s*.067,.26,-.15);
+    var f=new THREE.Group();f.position.y=-.3;f.add(SP(.062,JK,0,0,0),CY(.06,.05,.22,JK,0,-.11,0),CY(.054,.054,.06,JK2,0,-.25,0));stripes(f,s*.056,.18,-.1);
+    var hd=SP(.052,SKIN,0,-.33,.01);hd.scale.set(.9,1.2,.8);f.add(hd);u.add(f);u.fr=f;return u}
   var chr=new THREE.Group(),hips=new THREE.Group(),torso=new THREE.Group(),head=new THREE.Group();
   chr.add(hips);hips.add(torso);torso.add(head);head.position.y=.7;hips.position.y=.93;
-  torso.add(RB(.52,.15,.28,JK2,0,.03,0,.3),RB(.54,.56,.29,JK,0,.39,0,.2),B(.56,.07,.3,JK2,0,.15,0),B(.21,.5,.01,0xe9e9e9,0,.41,.1475),RB(.3,.08,.3,JK,0,.7,0,.5));
-  [-1,1].forEach(function(q){torso.add(B(.007,.5,.012,0x8a8a92,q*.108,.41,.1485))});
-  var chain=new THREE.Mesh(new THREE.TorusGeometry(.09,.009,6,20),new THREE.MeshLambertMaterial({color:0xcfd3d8,emissive:0x222222}));chain.position.set(0,.6,.15);chain.rotation.x=-.2;chain.scale.set(1,1.5,1);torso.add(chain);
-  var cfl=new THREE.Mesh(new THREE.PlaneGeometry(.1,.067),flagM);cfl.position.set(.16,.47,.1485);torso.add(cfl);
-  head.add(Object.assign(new THREE.Mesh(RBgeo(.23,.31,.25,.6),[hmat(CTX.side,true),hmat(CTX.side,false),new THREE.MeshLambertMaterial({color:0x1b1613}),new THREE.MeshLambertMaterial({color:SKIN}),hmat(CTX.front),hmat(CTX.back)]),{}));
+  torso.add(CY(.22,.2,.15,JK2,0,.03,0,.6),CY(.27,.22,.56,JK,0,.39,0,.58),CY(.225,.225,.07,JK2,0,.15,0,.58),CY(.14,.15,.07,JK,0,.7,0,.9),CY(.055,.06,.12,SKIN,0,.66,0));
+  var fr=new THREE.Group();fr.position.set(0,.41,.147);fr.rotation.x=.052;
+  fr.add(new THREE.Mesh(new THREE.PlaneGeometry(.2,.5),new THREE.MeshLambertMaterial({color:0xe9e9e9})));
+  [-1,1].forEach(function(q){var z=B(.007,.5,.006,0x8a8a92,q*.108,0,.002);fr.add(z)});torso.add(fr);
+  var chain=new THREE.Mesh(new THREE.TorusGeometry(.09,.009,6,20),new THREE.MeshLambertMaterial({color:0xcfd3d8,emissive:0x222222}));chain.position.set(0,.6,.153);chain.rotation.x=-.2;chain.scale.set(1,1.5,1);torso.add(chain);
+  var cfl=new THREE.Mesh(new THREE.PlaneGeometry(.1,.067),flagM);cfl.position.set(.16,.47,.119);cfl.rotation.y=.434;torso.add(cfl);
+  head.add(new THREE.Mesh(RBgeo(.23,.31,.25,.6),[hmat(CTX.side,true),hmat(CTX.side,false),new THREE.MeshLambertMaterial({color:0x1b1613}),new THREE.MeshLambertMaterial({color:SKIN}),hmat(CTX.front),hmat(CTX.back)]));
   head.children[0].position.y=.16;
   var armL=mkArm(1),armR=mkArm(-1),legL=mkLeg(1),legR=mkLeg(-1);torso.add(armL,armR);hips.add(legL,legR);
   chr.scale.set(.94,.94,.94);chr.traverse(function(o){if(o.isMesh)o.castShadow=SH});scene.add(chr);
   var blob=new THREE.Mesh(new THREE.CircleGeometry(.55,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));blob.rotation.x=-Math.PI/2;scene.add(blob);
+  function lr(o,k,v){o.rotation.x+=(v-o.rotation.x)*k}
   // Çarpışma
   function nearCols(){var a=[],cx=Math.floor(pl.x/CH),cz=Math.floor(pl.z/CH);
     for(var dx=-1;dx<=1;dx++)for(var dz=-1;dz<=1;dz++){var c=chunks[(cx+dx)+','+(cz+dz)];if(c&&c.g.userData.cols)a=a.concat(c.g.userData.cols)}return a}
