@@ -153,9 +153,9 @@ window.startWorld=function(renderer,S,facade){
     add(F,BOX,x,h,z,.6,h*.16,.6,0x2a2a35,true);add(F,BOX,x-w*.2,h1+h2,z,3,2,3,0x555060,true)}
   function midb(F,x,z,w,d,h){curCols.push([x,z,w/2,d/2,h]);var t=TINTS[(hash(x,z)*8)|0];
     add(F,BOX,x,0,z,w,h,d,t);add(F,BOX,x,h,z,w*.92,.7,d*.92,0x6a5a6a,true);add(F,BOX,x+w*.15,h+.7,z,2.4,1.8,2.4,0x4a4658,true)}
-  function house(F,N,x,z,rn){var w=8+rn()*3,d=7+rn()*3,h=4+rn()*2.5;curCols.push([x,z,w/2,d/2,h]);
+  function house(F,N,x,z,rn,bz){var w=8+rn()*3,d=7+rn()*3,h=4+rn()*2.5;curCols.push([x,z,w/2,d/2,h]);
     add(F,BOX,x,0,z,w,h,d,TINTS[(rn()*8)|0]);add(N,PYR,x,h,z,w+.8,2.4,d+.8,ROOF[(rn()*4)|0]);
-    if(rn()<.5)tree(N,x+w*.8,0,z+d*.9,.7+rn()*.4)}
+    if(rn()<.5)tree(N,x,0,z+(z>bz+1?-1:1)*(d/2+2.6),.7+rn()*.4)}
   function harbor(N,bx,bz,rn){var dc=bz-coastZ(bx);
     if(dc>-60){var zc=coastZ(bx);add(N,BOX,bx+10,.1,zc+25,6,.5,60,0x8a6a4a);add(N,BOX,bx+16,-.5,zc+30,3,1,8,0xf2f2f2);add(N,BOX,bx+16,.5,zc+31,2.4,1.1,3,0xcfd8dc)}
     if(rn()<.25){curCols.push([bx,bz,22,20,13]);add(N,BOX,bx,0,bz,44,13,40,0x7b8798);add(N,BOX,bx,13,bz,46,.8,42,0x4a4f5c)}
@@ -184,7 +184,7 @@ window.startWorld=function(renderer,S,facade){
     if(zn==='downtown'){if(rn()<.18){forest(N,bx,bz,rn,10);return}tower(F,bx,bz,26+rn()*12,70+rn()*130*(1-d/560)+(d<150?40:0))}
     else if(zn==='mid'){for(var a=-1;a<=1;a+=2)for(var b=-1;b<=1;b+=2)if(rn()>.25)midb(F,bx+a*13,bz+b*13,17+rn()*3,17+rn()*3,12+rn()*34)}
     else if(zn==='port')harbor(N,bx,bz,rn);
-    else{for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++){if(rn()<.78){house(F,N,bx+i*17,bz+j*17,rn);if(i<1&&rn()<.55)addCar(bx+i*17+8.7,bz+j*17+(rn()-.5)*1.5,(rn()<.5?0:Math.PI)+(rn()-.5)*.08,rn)}else tree(N,bx+i*17,0,bz+j*17,1)}}
+    else{for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++){if(rn()<.78){house(F,N,bx+i*17,bz+j*17,rn,bz);if(i<1&&rn()<.55)addCar(bx+i*17+8.7,bz+j*17+(rn()-.5)*1.5,(rn()<.5?0:Math.PI)+(rn()-.5)*.08,rn)}else tree(N,bx+i*17,0,bz+j*17,1)}}
   }
   function groundMesh(x0,z0){
     var seg=24,st=CH/seg,P=[],Cc=[],Ix=[],c=new THREE.Color();
