@@ -305,6 +305,10 @@ window.startWorld=function(renderer,S,facade){
   function RBgeo(w,h,d,t){var g=new THREE.BoxGeometry(w,h,d,6,6,6),a=g.attributes.position.array,hx=w/2,hy=h/2,hz=d/2;
     for(var i=0;i<a.length;i+=3){var nx=a[i]/hx,ny=a[i+1]/hy,nz=a[i+2]/hz,l=Math.hypot(nx,ny,nz)||1,k=1-t+t/l;a[i]*=k;a[i+1]*=k;a[i+2]*=k}
     if(g.computeVertexNormals)g.computeVertexNormals();return g}
+  function HEADgeo(w,h,d){var g=new THREE.BoxGeometry(w,h,d,12,12,12),a=g.attributes.position.array,hx=w/2,hy=h/2,hz=d/2;
+    for(var i=0;i<a.length;i+=3){var nx=a[i]/hx,ny=a[i+1]/hy,nz=a[i+2]/hz,l=Math.hypot(nx,ny,nz)||1,k=.08+.92/l;a[i]*=k;a[i+1]*=k;a[i+2]*=k;
+      var u=a[i+1]/hy*.5+.5;a[i]*=.8+.2*u;a[i+2]*=.88+.12*u}
+    if(g.computeVertexNormals)g.computeVertexNormals();return g}
   function RB(w,h,d,c,x,y,z,t){var m=new THREE.Mesh(RBgeo(w,h,d,t),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);return m}
   function MM(g,c,x,y,z){var m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);return m}
   function CY(rt,rb,h,c,x,y,z,sz){var m=MM(new THREE.CylinderGeometry(rt,rb,h,14),c,x,y,z);if(sz)m.scale.z=sz;return m}
@@ -333,7 +337,7 @@ window.startWorld=function(renderer,S,facade){
   [-1,1].forEach(function(q){var z=B(.007,.5,.006,0x8a8a92,q*.108,0,.002);fr.add(z)});torso.add(fr);
   var chain=new THREE.Mesh(new THREE.TorusGeometry(.09,.009,6,20),new THREE.MeshLambertMaterial({color:0xcfd3d8,emissive:0x222222}));chain.position.set(0,.6,.153);chain.rotation.x=-.2;chain.scale.set(1,1.5,1);torso.add(chain);
   var cfl=new THREE.Mesh(new THREE.PlaneGeometry(.1,.067),flagM);cfl.position.set(.16,.47,.119);cfl.rotation.y=.434;torso.add(cfl);
-  head.add(new THREE.Mesh(RBgeo(.23,.31,.25,.6),[hmat(CTX.side,true),hmat(CTX.side,false),new THREE.MeshLambertMaterial({color:0x1b1613}),new THREE.MeshLambertMaterial({color:SKIN}),hmat(CTX.front),hmat(CTX.back)]));
+  head.add(new THREE.Mesh(HEADgeo(.24,.31,.26),[hmat(CTX.side,true),hmat(CTX.side,false),new THREE.MeshLambertMaterial({color:0x1b1613}),new THREE.MeshLambertMaterial({color:SKIN}),hmat(CTX.front),hmat(CTX.back)]));
   head.children[0].position.y=.16;
   var armL=mkArm(1),armR=mkArm(-1),legL=mkLeg(1),legR=mkLeg(-1);torso.add(armL,armR);hips.add(legL,legR);
   chr.scale.set(.94,.94,.94);chr.traverse(function(o){if(o.isMesh)o.castShadow=SH});scene.add(chr);
