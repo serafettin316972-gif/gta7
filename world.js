@@ -25,6 +25,11 @@ window.startWorld=function(renderer,S,facade){
   var R=[2,3,4][S.quality]||3;
   var scene=new THREE.Scene();scene.fog=new THREE.Fog(0xf08a68,(R+.4)*CH*.3,(R+.4)*CH);
   var cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.5,2400);cam.rotation.order='YXZ';
+  var composer=null;
+  if(S.quality>1&&THREE.EffectComposer&&THREE.RenderPass&&THREE.UnrealBloomPass){
+    try{var rt=THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()):undefined;
+      composer=new THREE.EffectComposer(renderer,rt);composer.addPass(new THREE.RenderPass(scene,cam));
+      composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.5,.55,.72))}catch(e){composer=null}}
   var sunDir=new THREE.Vector3(-1,.1,.35).normalize();
   var sky=new THREE.Mesh(new THREE.SphereGeometry(2000,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:sunDir}},
     vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -46,11 +51,12 @@ window.startWorld=function(renderer,S,facade){
       g.fillRect(3+q*5,36,3,16);g.fillRect(3+q*5,204,3,16);g.fillRect(230+q*5,36,3,16);g.fillRect(230+q*5,204,3,16)}
     if(extra)extra(g);
     var t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
-  var roadU=new THREE.MeshLambertMaterial({map:roadTex('#5a5470')}),roadS=new THREE.MeshLambertMaterial({map:roadTex('#5f8b46')});
-  var lotMat=new THREE.MeshLambertMaterial({map:roadTex('#3b3944',function(g){var K=256/60,X=function(x){return (x+30)*K},Z=function(z){return (30-z)*K};
+  var roadU=new THREE.MeshPhongMaterial({map:roadTex('#5a5470'),specular:0x554433,shininess:28}),roadS=new THREE.MeshLambertMaterial({map:roadTex('#5f8b46')});
+  var lotMat=new THREE.MeshPhongMaterial({map:roadTex('#3b3944',function(g){var K=256/60,X=function(x){return (x+30)*K},Z=function(z){return (30-z)*K};
     g.fillStyle='#4d7a3c';g.fillRect(X(-21),Z(3),X(21)-X(-21),Z(-3)-Z(3));
     g.fillStyle='rgba(255,255,255,.85)';
     [[-22,-16.5],[-10,-4.5],[4.5,10],[16.5,22]].forEach(function(r){for(var k=0;k<=14;k++)g.fillRect(X(-19.6+k*2.8)-1,Z(r[1]),2,Z(r[0])-Z(r[1]))})})});
+  lotMat.specular.setHex(0x554433);lotMat.shininess=28;
   var vcMat=new THREE.MeshLambertMaterial({vertexColors:true});
   var carMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:80,specular:0x8a7a66});
 
@@ -264,7 +270,7 @@ window.startWorld=function(renderer,S,facade){
     if(e.code==='KeyV'&&!fly)fp=!fp;
     if(e.code==='KeyF'&&mode==='foot'){fly=!fly;if(!fly){pl.x=cam.position.x;pl.z=cam.position.z;pl.y=H(pl.x,pl.z);pl.vx=pl.vy=pl.vz=0}}});
   addEventListener('keyup',function(e){keys[e.code]=false});
-  addEventListener('resize',function(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  addEventListener('resize',function(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
 
   function B(w,h,d,c,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);return m}
   function RBgeo(w,h,d,t){var g=new THREE.BoxGeometry(w,h,d,6,6,6),a=g.attributes.position.array,hx=w/2,hy=h/2,hz=d/2;
@@ -490,7 +496,7 @@ window.startWorld=function(renderer,S,facade){
     sky.position.copy(cam.position);water.position.set(cam.position.x,-.3,cam.position.z);
     var per=ready?(mode==='car'?2:1):4;while(per--&&queue.length)buildNext();
     if(!ready&&loaded>=16){ready=true;msg.style.display='none';var fd=doc.getElementById('fade');fd.classList.remove('dark');fd.classList.add('out')}
-    renderer.render(scene,cam);
+    if(composer)composer.render();else renderer.render(scene,cam);
     var ax=fly?cam.position.x:pl.x,az=fly?cam.position.z:pl.z,yv=mode==='car'&&drv?drv.h+Math.PI:yaw;
     fr++;if(now-ft>500){fps=Math.round(fr*1000/(now-ft));fr=0;ft=now;
       hud.innerHTML=ZN[zoneAt(ax,az)]+'<small>'+(fly?'UÇUŞ':mode==='car'?'ARABA':fp?'1. ŞAHIS':'3. ŞAHIS')+'  ·  X '+(ax|0)+'  Z '+(az|0)+'  ·  '+fps+' FPS</small>'}
