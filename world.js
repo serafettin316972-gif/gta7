@@ -26,11 +26,11 @@ window.startWorld=function(renderer,S,facade){
   var R=[2,3,4][S.quality]||3;
   var scene=new THREE.Scene();scene.fog=new THREE.Fog(0xf08a68,(R+.4)*CH*.3,(R+.4)*CH);
   var cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.5,2400);cam.rotation.order='YXZ';
-  var composer=null;
+  var composer=null,bloomP=null;
   if(S.quality>1&&THREE.EffectComposer&&THREE.RenderPass&&THREE.UnrealBloomPass){
     try{var rt=THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()):undefined;
       composer=new THREE.EffectComposer(renderer,rt);composer.addPass(new THREE.RenderPass(scene,cam));
-      composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.5,.55,.72))}catch(e){composer=null}}
+      bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.3,.45,.92);composer.addPass(bloomP)}catch(e){composer=null}}
   var sunDir=new THREE.Vector3(-1,.1,.35).normalize();
   var sky=new THREE.Mesh(new THREE.SphereGeometry(2000,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:sunDir}},
     vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -542,9 +542,9 @@ window.startWorld=function(renderer,S,facade){
   var signMats={};
   function signTex(T){var c=doc.createElement('canvas');c.width=512;c.height=128;var g=c.getContext('2d');g.fillStyle='#'+('000000'+T.col.toString(16)).slice(-6);g.fillRect(0,0,512,128);
     g.fillStyle='rgba(255,255,255,.9)';g.fillRect(8,8,496,6);g.fillRect(8,114,496,6);g.fillStyle='#fff';g.font='700 78px Anton,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(T.name,256,66);return new THREE.CanvasTexture(c)}
-  function shopObj(sh){var T=SHT[sh.type];if(!signMats[sh.type])signMats[sh.type]=new THREE.MeshBasicMaterial({map:signTex(T)});
+  function shopObj(sh){var T=SHT[sh.type];if(!signMats[sh.type])signMats[sh.type]=new THREE.MeshBasicMaterial({map:signTex(T),color:0xb8b8b8});
     var g=new THREE.Group(),sg=new THREE.Mesh(new THREE.PlaneGeometry(8.6,1.4),signMats[sh.type]);sg.position.set(sh.sx,4.25,sh.sz+.32);g.add(sg);
-    var mk=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshBasicMaterial({color:sh.type==='kacakci'?0xb48cff:T.col}));mk.position.set(sh.sx,2.5,sh.sz+4);g.add(mk);g.mk=mk;scene.add(g);return g}
+    var mk=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshBasicMaterial({color:sh.type==='kacakci'?0x9a78d8:T.col}));mk.position.set(sh.sx,2.5,sh.sz+4);g.add(mk);g.mk=mk;scene.add(g);return g}
   function actShops(){for(var i=0;i<shopsAll.length;i++){var s=shopsAll[i],dx=s.x-pl.x,dz=s.z-pl.z,d2=dx*dx+dz*dz;
     if(!s.obj&&d2<190*190)s.obj=shopObj(s);else if(s.obj&&d2>260*260){scene.remove(s.obj);s.obj=null}}}
   function nearShop(){for(var i=0;i<shopsAll.length;i++){var s=shopsAll[i];if(Math.abs(pl.x-s.x)<3.4&&Math.abs(pl.z-s.z)<3.4)return s}return null}
@@ -603,8 +603,8 @@ window.startWorld=function(renderer,S,facade){
   var mmDiv=null;
   function enterShop(sh){fade(function(){saved={x:pl.x,z:pl.z,yaw:yaw};inside=sh;INS=true;buildInterior(sh.type);IN.visible=true;
     pl.x=IO.x;pl.z=IO.z+RD/2-2.4;pl.y=0;pl.vx=pl.vz=pl.vy=0;yaw=0;pitch=-.1;pl.hd=Math.PI;camS=1;fp=false;
-    var li={market:[0xfff4e4,.95],manav:[0xfff0d8,.9],silahci:[0xe8eeff,.8],kacakci:[0xc9a8ff,.6]}[sh.type];hemi.color.setHex(li[0]);hemi.groundColor.setHex(0x6a6258);hemi.intensity=li[1];sl.intensity=.12;progHide();if(mmDiv)mmDiv.style.display='none';note(SHT[sh.type].name+' — HOŞ GELDİN',1800)})}
-  function exitShop(){fade(function(){INS=false;inside=null;IN.visible=false;hemi.color.setHex(0xffb89a);hemi.groundColor.setHex(0x403060);hemi.intensity=.9;sl.intensity=sunI;
+    var li={market:[0xfff4e4,.95],manav:[0xfff0d8,.9],silahci:[0xe8eeff,.8],kacakci:[0xc9a8ff,.6]}[sh.type];if(bloomP)bloomP.enabled=false;hemi.color.setHex(li[0]);hemi.groundColor.setHex(0x6a6258);hemi.intensity=li[1];sl.intensity=.12;progHide();if(mmDiv)mmDiv.style.display='none';note(SHT[sh.type].name+' — HOŞ GELDİN',1800)})}
+  function exitShop(){fade(function(){INS=false;inside=null;IN.visible=false;if(bloomP)bloomP.enabled=true;hemi.color.setHex(0xffb89a);hemi.groundColor.setHex(0x403060);hemi.intensity=.9;sl.intensity=sunI;
     pl.x=saved.x;pl.z=saved.z;pl.y=H(pl.x,pl.z);pl.vx=pl.vz=pl.vy=0;yaw=Math.PI;pitch=-.15;pl.hd=0;camS=1;closeMenu();if(mmDiv)mmDiv.style.display='block'})}
   function insideTick(dt,now){if(!keeper)return;keeper.torso.scale.y=1+Math.sin(now*.002)*.012;
     if(!deal){var a=Math.atan2(pl.x-keeper.g.position.x,pl.z-keeper.g.position.z);keeper.head.rotation.y+=(Math.max(-1,Math.min(1,a))*.8-keeper.head.rotation.y)*Math.min(1,5*dt);keeper.g.rotation.y*=.9}}
