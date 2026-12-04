@@ -1,0 +1,38 @@
+GTA TÜRK — NASIL AÇILIR
+========================
+
+Chrome'da index.html'e çift tıklamak (file://) MODELLERİ YÜKLEMEZ.
+Bu yüzden harita eski (sadece kutular) görünür.
+
+DOĞRU YOL — yerel sunucu:
+
+1) Zip'i bir klasöre aç (index.html ve models/ aynı yerde olsun)
+
+2) O klasörde terminal aç, şunu yaz:
+
+   npx --yes serve .
+
+   veya Python varsa:
+
+   python -m http.server 8080
+
+3) Tarayıcıda aç:
+   http://localhost:3000
+   veya
+   http://localhost:8080
+
+4) Oyun yüklenince SPAWN ETRAFINDA ofis kuleleri / apartman görünmeli.
+   T tuşu = hazır sahil kasabasına ışınlan
+   F = uçuş modu (sahile uç)
+
+Klasör yapısı:
+  index.html
+  world.js
+  char_tex.js
+  js/
+  models/   <-- BU OLMADAN hazır harita gelmez
+    hawaii.glb
+    office-tower.glb
+    ...
+
+Sorun olursa F12 konsola bak: "model yüklenemedi" yazıyorsa path yanlış.

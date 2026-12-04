@@ -71,7 +71,11 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="char_tex.js"></script>
+<script src="js/map.js"></script>
+<script src="js/vehicle.js"></script>
+<script src="js/character.js"></script>
 <script src="world.js"></script>
 <script>
 (function(){
@@ -83,6 +87,10 @@ function save(){try{localStorage.setItem('bc_settings',JSON.stringify(S))}catch(
 var QN=['DÜŞÜK','ORTA','YÜKSEK'],QPR=[0.75,1,1.5],QCARS=[30,70,110];
 
 var renderer=new THREE.WebGLRenderer({antialias:S.quality>0,powerPreference:'high-performance'});
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
+else renderer.outputEncoding=THREE.sRGBEncoding;
 document.body.prepend(renderer.domElement);
 function applyQuality(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,QPR[S.quality]));
@@ -91,7 +99,7 @@ function applyQuality(){
 }
 
 var scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xf08a68,80,520);
+scene.fog=new THREE.FogExp2(0x4a2c44,0.00145);
 var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1400);
 
 // ---------- Gökyüzü ----------
@@ -107,31 +115,46 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1000,24,16),new THREE.ShaderMa
    'float cl=smoothstep(.55,.9,sin(v.x*9.+sin(v.z*5.)*2.)*sin(v.z*7.+v.y*20.))*smoothstep(.04,.2,h)*smoothstep(.5,.2,h);c=mix(c,vec3(1.,.5,.5)*.9,cl*.25);'+
    'gl_FragColor=vec4(c,1.);}'
 })));
-scene.add(new THREE.HemisphereLight(0xffb89a,0x403060,0.85));
-var sl=new THREE.DirectionalLight(0xffc48a,1.25);sl.position.set(-60,40,100);scene.add(sl);
+scene.add(new THREE.HemisphereLight(0xffb68a,0x1d172b,1.05));
+var sl=new THREE.DirectionalLight(0xffb469,1.85);sl.position.set(-75,55,95);scene.add(sl);
+var rimL=new THREE.DirectionalLight(0x7aa2ff,0.55);rimL.position.set(70,35,-80);scene.add(rimL);
 
 // ---------- Prosedürel dokular ----------
 function cv(s){var c=document.createElement('canvas');c.width=c.height=s;return c}
-// Cephe: albedo + emissive (yanan pencereler)
-var fa=cv(256),fe=cv(256),A=fa.getContext('2d'),E=fe.getContext('2d');
-A.fillStyle='#d8d0de';A.fillRect(0,0,256,256);E.fillStyle='#000';E.fillRect(0,0,256,256);
-for(var r=0;r<8;r++)for(var c=0;c<8;c++){
-  var x=c*32+6,y=r*32+6,lit=Math.random();
-  A.fillStyle='#8f8aa0';A.fillRect(x-1,y-1,22,26); // pervaz
-  A.fillStyle='#1d2238';A.fillRect(x,y,20,24);
-  A.fillStyle='rgba(255,255,255,.12)';A.fillRect(x,y,20,5);
-  if(lit<.42){E.fillStyle=lit<.3?'#ffcf7a':(lit<.37?'#fff1c8':'#7fd4ff');E.fillRect(x,y,20,24)}
-  else if(lit<.5){A.fillStyle='#34406a';A.fillRect(x,y,20,24)}
+// Cephe: balkon, pervaz, klima ve yanan pencereler
+var fa=cv(512),fe=cv(512),A=fa.getContext('2d'),E=fe.getContext('2d');
+A.fillStyle='#cfc5d8';A.fillRect(0,0,512,512);E.fillStyle='#000';E.fillRect(0,0,512,512);
+for(var r=0;r<8;r++){
+  var ry=r*64;
+  A.fillStyle='rgba(20,16,28,.22)';A.fillRect(0,ry+60,512,4);
+  A.fillStyle='#78728c';A.fillRect(0,ry+58,512,3);
+  for(var c=0;c<8;c++){
+    var x=c*64+10,y=ry+10,lit=Math.random();
+    A.fillStyle='#6c6680';A.fillRect(x-3,y-3,46,54);
+    A.fillStyle='#9b94b0';A.fillRect(x-2,y-2,44,4);
+    A.fillStyle='#141829';A.fillRect(x,y,40,48);
+    A.fillStyle='rgba(255,255,255,.14)';A.fillRect(x,y,40,10);
+    A.fillStyle='rgba(255,255,255,.08)';A.fillRect(x+19,y,2,48);
+    if(lit<.48){
+      var wc=lit<.28?'#ffbe55':(lit<.38?'#ffe6a3':'#6cc4ff');
+      E.fillStyle=wc;E.fillRect(x+1,y+1,38,46);
+      E.fillStyle='rgba(0,0,0,.35)';E.fillRect(x+1,y+26,38,21);
+    }else if(lit<.58){A.fillStyle='#2a375c';A.fillRect(x,y,40,48)}
+    if(c%2===1&&r>0&&Math.random()<.45){
+      A.fillStyle='#d8dce3';A.fillRect(x+26,y+34,12,9);
+      A.fillStyle='#2a2f3a';A.fillRect(x+28,y+36,5,5);
+    }
+  }
 }
-A.fillStyle='#e6dfe8';A.fillRect(0,0,6,6);E.fillStyle='#000';E.fillRect(0,0,6,6); // çatı için düz piksel
-for(r=0;r<8;r++){A.fillStyle='rgba(0,0,0,.12)';A.fillRect(0,r*32+30,256,2)}
+A.fillStyle='#dfd8e6';A.fillRect(0,0,12,12);E.fillStyle='#000';E.fillRect(0,0,12,12);
 function tex(c,srgb){var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.encoding=THREE.sRGBEncoding;return t}
-var facade=new THREE.MeshLambertMaterial({map:tex(fa),emissive:0xffffff,emissiveMap:tex(fe),emissiveIntensity:.95,vertexColors:true});
+var facade=new THREE.MeshLambertMaterial({map:tex(fa),emissive:0xffffff,emissiveMap:tex(fe),emissiveIntensity:1.05,vertexColors:true});
 
-// Yol dokusu (22 birimlik kare, yol merkezde)
+// Yol dokusu (22 birimlik kare, yol merkezde + asfalt gren)
 var rc=cv(512),R=rc.getContext('2d');
-R.fillStyle='#4d4660';R.fillRect(0,0,512,512);
-R.fillStyle='#17151d';R.fillRect(170,0,172,512);R.fillRect(0,170,512,172);
+R.fillStyle='#3d374e';R.fillRect(0,0,512,512);
+R.fillStyle='#14131a';R.fillRect(170,0,172,512);R.fillRect(0,170,512,172);
+for(var ng=0;ng<1800;ng++){var gx=(Math.random()*512)|0,gy=(Math.random()*512)|0;R.fillStyle=ng%2?'rgba(255,255,255,.045)':'rgba(0,0,0,.07)';R.fillRect(gx,gy,2,2)}
 R.fillStyle='#2a2634';R.fillRect(170,0,6,512);R.fillRect(336,0,6,512);R.fillRect(0,170,512,6);R.fillRect(0,336,512,6);
 R.fillStyle='#e8c14a';
 for(var y=0;y<512;y+=40){if(y<150||y>360){R.fillRect(253,y,6,22);}}
@@ -172,7 +195,7 @@ function mid(x,z,w,d,h){
   box(x,0,z,w,h,d,t);
   box(x,h,z,w*.9,.6,d*.9,roofC[(Math.random()*3)|0],true);
   if(Math.random()<.7)box(x+(Math.random()-.5)*w*.4,h+.6,z+(Math.random()-.5)*d*.4,2.2,1.8,2.2,0x4a4658,true);
-  if(Math.random()<.35)box(x,h+.6,z,1.8,2.6,1.8,0x6a5545,true); // su deposu
+  if(Math.random()<.35)box(x,h+.6,z,1.8,2.6,1.8,0x6a5545,true);
 }
 for(var i=-14;i<=14;i++)for(var j=-14;j<=14;j++){
   var d=Math.sqrt(i*i+j*j),cx=i*22,cz=j*22,rr=Math.random();
@@ -266,12 +289,25 @@ at(10500,showPress);
 function showPress(){if(state!=='intro')return;state='press';$('logo').classList.add('show');$('menu').classList.add('show');$('hint').style.display='none'}
 function skipIntro(){timers.forEach(clearTimeout);$('fade').classList.add('out');document.body.classList.add('go');$('pre').style.display='none';showPress()}
 var items=document.querySelectorAll('#items div'),sel=0;
-function openMenu(){state='menu';$('press').style.display='none';$('items').style.display='flex'}
+function getSave(){try{return JSON.parse(localStorage.getItem('bc_save')||'null')}catch(e){return null}}
+function openMenu(){
+  state='menu';$('press').style.display='none';$('items').style.display='flex';
+  var hasSave=!!getSave();
+  items[1].style.opacity=hasSave?'':'0.3';
+  items[1].title=hasSave?'Kayıtlı oyundan devam et':'Kayıtlı oyun bulunamadı';
+}
 function pick(i){sel=(i+items.length)%items.length;items.forEach(function(e,n){e.classList.toggle('sel',n===sel)})}
 function choose(){
   if(sel===2){openSettings();return}
-  if(sel!==0)return;state='starting';$('fade').classList.add('dark');
-  setTimeout(function(){window.__world=true;startWorld(renderer,S,facade)},1300);
+  var sv=null;
+  if(sel===1){
+    sv=getSave();
+    if(!sv){items[1].style.color='#ff4e7e';setTimeout(function(){items[1].style.color=''},300);return}
+  }else if(sel===0){
+    try{localStorage.removeItem('bc_save')}catch(e){}
+  }else return;
+  state='starting';$('fade').classList.add('dark');
+  setTimeout(function(){window.__world=true;startWorld(renderer,S,facade,sv)},1300);
 }
 addEventListener('keydown',function(e){
   if(state==='intro'){skipIntro();return}
